@@ -116,7 +116,10 @@ class Tools(unittest.TestCase):
 
     def test_nothing_can_freeze_the_build_or_name_a_file_elsewhere(self):
         self.assertIn("page of 1 to", self.errors(layout={"page": {"squares_w": 90000, "squares_h": 9}}))
-        self.assertIn("number over", self.errors(layout={"walls": [[[1, 10 ** 12]]]}))
+        self.assertIn("number over", self.errors(layout={"rooms": [{"rect": {"x0": 0, "y0": 0, "x1": 100000, "y1": 100000}}]}))
+        self.assertIn("number over", self.errors(dungeon={"rooms": {"1": {"water": [{"x1": 1e300}]}}}))
+        self.assertIn("more than 30 rooms", self.errors(layout={"rooms": [{}] * 31}))
+        self.assertIn("more than 400", self.errors(dungeon={"rooms": {"1": {"fight": [{"monster": "m1", "count": 40}] * 11}}}))
         self.assertIn("a count", self.errors(dungeon={"rooms": {"1": {"fight": [{"monster": "m1", "count": 9999}]}}}))
         self.assertIn("token_key", self.errors(dungeon={"monsters": {"m1": {"token_key": "../../secret"}}}))
         self.assertIn("token_key", self.errors(dungeon={"monsters": {"m1": {"name": "../../secret"}}}))

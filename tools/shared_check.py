@@ -32,9 +32,12 @@ MAX_PICTURE = 15_000_000
 MAX_TOTAL = 60_000_000
 MAX_TEXT = 6_000
 MAX_DEPTH = 20
-MAX_NUMBER = 100_000  # nothing in a one-shot is larger, and a huge count could freeze the computer that builds it
+# The build walks over every square of a room and plays out every fight, so a huge number could freeze the computer it runs on.
+MAX_NUMBER = 1_000
 MAX_SQUARES = 200
 MAX_COUNT = 40
+MAX_THINGS = 400  # every monster and piece of furniture together
+MAX_ROOMS = 30
 KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}")  # a token's name, which becomes a file name
 
 ABOUT = {"format": int, "slug": str, "oneshot": str, "version": str, "title": str, "summary": str, "level": int, "players": int, "hours": int,
@@ -105,8 +108,10 @@ def numbers(value):
 
 def size_errors(layout, dungeon):
     """What could freeze or mislead the build. The maker's own checks look at everything else when it builds the game."""
-    errors = [f"{name}.json has a number over {MAX_NUMBER:,}" for name, data in (("layout", layout), ("dungeon", dungeon))
-              if any(abs(n) > MAX_NUMBER for n in numbers(data))]
+    errors = [f"{name}.json has a number over {most:,}" for name, data, most in (("layout", layout, MAX_SQUARES), ("dungeon", dungeon, MAX_NUMBER))
+              if not all(abs(n) <= most for n in numbers(data))]
+    if any(len(data.get("rooms", ())) > MAX_ROOMS for data in (layout, dungeon) if isinstance(data.get("rooms", ()), (list, dict, tuple))):
+        errors.append(f"there are more than {MAX_ROOMS} rooms")
     page = layout.get("page")
     sides = [page.get(k) for k in ("squares_w", "squares_h")] if isinstance(page, dict) else [None]
     if not all(type(n) is int and 0 < n <= MAX_SQUARES for n in sides):
@@ -121,8 +126,11 @@ def size_errors(layout, dungeon):
         elif isinstance(value, list):
             for v in value:
                 yield from counts(v)
-    if any(type(n) is not int or not 0 < n <= MAX_COUNT for n in counts(dungeon)):
+    all_counts = list(counts(dungeon))
+    if any(type(n) is not int or not 0 < n <= MAX_COUNT for n in all_counts):
         errors.append(f"a count in dungeon.json must be a whole number from 1 to {MAX_COUNT}")
+    elif sum(all_counts) > MAX_THINGS:
+        errors.append(f"dungeon.json places more than {MAX_THINGS} monsters and pieces of furniture")
     monsters = dungeon.get("monsters", {})
     if not isinstance(monsters, dict):
         return [*errors, "dungeon.monsters must be an object"]
