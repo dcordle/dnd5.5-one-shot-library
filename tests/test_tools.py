@@ -41,7 +41,7 @@ class Tools(unittest.TestCase):
         folder = root / "one-shots" / slug
         (folder / "art").mkdir(parents=True, exist_ok=True)
         about = {"format": 1, "slug": slug, "oneshot": ID, "version": ID, "title": "The Reed King", "summary": "A drowned shrine.", "level": 5,
-                 "players": 4, "hours": 3, "credit": "A GM", "license": "CC-BY-4.0", "own_work": True, "pictures": "ai", "maker": "1.2.0",
+                 "players": 4, "hours": 3, "credit": "A GM", "license": "GPL-3.0-or-later", "own_work": True, "pictures": "ai", "maker": "1.2.0",
                  "shared": "2027-01-31", "based_on": [], **about}
         brief = {"party_level": 5, "party_size": 4, "session_hours": 3, "premise": "A shrine.", "boss": "The Reed King", "dndbeyond_urls": []}
         for name, data in (("about", about), ("brief", brief), ("layout", {"page": {"squares_w": 40, "squares_h": 30}, **(layout or {})}),

@@ -17,7 +17,7 @@ import sys
 import uuid
 
 FORMAT = 1  # raise it when a shared folder changes meaning
-LICENSE = "CC-BY-4.0"
+LICENSE = "GPL-3.0-or-later"  # the same as the maker's
 PICTURES = {"none": "No pictures", "own": "Pictures by the author", "ai": "Pictures made with AI", "mixed": "Some pictures made with AI"}
 ATTRIBUTION = ('This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, '
                "available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 "
@@ -232,8 +232,9 @@ def readme(about, has_map):
         out += ["![The map](art/map.webp)", ""]
     out += ["**For the GM only:** the files here give away the whole adventure.", "", "## Run it", "",
             f"With the one-shot maker installed, type `/one-shot-library` and ask for `{about['slug']}`.", "", "## Credit and license", "",
-            f"{plain(about['title'])} by {plain(about['credit'])} is licensed under "
-            "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). You may use, change and share it if you give credit.", ""]
+            f"{plain(about['title'])}, copyright {about['shared'][:4]} {plain(about['credit'])}. You may use, change and share it under the "
+            "[GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html), version 3 or any later version. Keep the author's name with it, and "
+            "share any changed copy under the same license. It comes without any warranty.", ""]
     if about["based_on"]:
         out += ["It is based on:", "", *(f"- {plain(x)}" for x in about["based_on"]), ""]
     out += [f"{PICTURES[about['pictures']]}.", "", ATTRIBUTION, ""]

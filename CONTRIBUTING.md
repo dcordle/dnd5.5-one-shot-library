@@ -1,5 +1,7 @@
 # What may be shared
 
+This is for sharing a one-shot. To improve the one-shot maker itself, see [its own guide](https://github.com/dcordle/dnd-one-shot-maker-copy/blob/main/CONTRIBUTING.md).
+
 Use `/share-one-shot` in the one-shot maker. It makes the folder in the right form and runs the same checks this library runs.
 
 ## The rules
@@ -8,8 +10,9 @@ Use `/share-one-shot` in the one-shot maker. It makes the folder in the right fo
 - **Only the SRD 5.2.1 and your own ideas.** Don't use monsters, places, characters or text from any other book, even one you own.
   What you run at your own table is up to you. This is only about what gets published.
 - **Nothing private.** No player names, characters, emails or account links.
-- **You agree to [CC BY 4.0](LICENSE).** Anyone may use it, change it and sell what they make from it if they credit you. You can't take that back for
-  copies people already have.
+- **You agree to share it under the [GNU General Public License](LICENSE), version 3 or any later version.** Anyone may use, change and even sell it, as
+  long as they keep your name and share their copies under the same license. You keep the copyright. You can't take the license back for copies people
+  already have.
 - **Say how the pictures were made.** Pictures made with AI are allowed and labeled. Pictures from a game, a film or another artist are not,
   unless you have the right to share them.
 - **Suitable for a general table.** Danger and horror are fine. Sexual content and hate are not.
@@ -31,6 +34,10 @@ one-shots/<name>/
 Finished Foundry zips are never accepted. They hold scripts that run inside a GM's game, so the maker builds a new one from the data instead.
 
 A one-shot may be 60 MB in all, and one picture 15 MB.
+
+## Who decides
+
+Anyone may open a pull request. Nothing goes in until the owner has read and approved it.
 
 ## Changing yours later
 
