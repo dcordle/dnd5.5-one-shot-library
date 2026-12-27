@@ -1,0 +1,40 @@
+name: Catalogue
+
+# Writes the list of one-shots to a branch of its own, so main can be protected and only changes through reviewed pull requests.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: catalogue
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Write the list
+        id: list
+        run: |
+          code=0
+          python3 tools/build_catalogue.py . "$GITHUB_SHA" "$RUNNER_TEMP/list" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Publish it
+        run: |
+          cd "$RUNNER_TEMP/list"
+          test -f catalogue.json
+          git init -q -b catalogue
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogue.json README.md
+          git commit -q -m "List the one-shots at $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Fail if a one-shot was left out
+        if: steps.list.outputs.code != '0'
+        run: exit 1
