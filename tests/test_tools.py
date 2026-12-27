@@ -14,6 +14,7 @@ import build_catalogue  # noqa: E402
 import check_pull_request  # noqa: E402
 import shared_check  # noqa: E402
 
+SCAN = b"\xff\xd8\xff\xda\x00\x02a\xff\x00b"  # the start of a JPEG and its first scan
 ID = "11111111-1111-4111-8111-111111111111"
 
 
@@ -84,9 +85,15 @@ class Tools(unittest.TestCase):
     def test_pictures_are_what_they_say_and_hide_nothing(self):
         for name, data, what in (("art/a.png", b"MZ", "not really"), ("art/a.png", png((b"tEXt", b"prompt\0x")), "hidden details"),
                                  ("art/a.png", png() + b"PK", "damaged"), ("art/a.webp", webp((b"VP8 ", b"xx"), (b"EXIF", b"gps")), "hidden details"),
+                                 ("art/a.png", png((b"prVt", b"x")), "hidden details"), ("art/a.webp", webp((b"VP8 ", b"xx"), (b"ABCD", b"x")), "hidden details"),
+                                 ("art/a.jpg", SCAN + b"\xff\xd9me@example.com\xff\xd9", "damaged"),
+                                 ("art/a.jpg", SCAN + b"\xff\xfe\x00\x04ab\xff\xda\x00\x02ab\xff\xd9", "hidden details"),
                                  ("art/a.jpg", b"\xff\xd8\xff\xe1\x00\x04ab\xff\xda\x00\x02\xff\xd9", "hidden details")):
             shutil.rmtree(self.main / "one-shots" / "reed-king", ignore_errors=True)
             self.assertIn(what, self.errors(files={name: data}))
+
+    def test_a_jpeg_with_several_scans_passes(self):
+        self.assertEqual(self.errors(files={"art/a.jpg": SCAN + b"\xff\xda\x00\x02c\xff\xd0d\xff\xd9"}), "")
 
     def test_names_from_other_books_are_a_warning(self):
         errors, warnings = shared_check.check(self.game(self.main, dungeon={"truth": "Two Mind Flayers wait."}))

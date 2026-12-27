@@ -92,6 +92,9 @@ def texts(value, where, depth=0):
             yield from texts(v, f"{where}[{i}]", depth + 1)
 
 
+NEXT_MARK = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]", re.S)  # inside a scan, FF is followed by 00 or a restart mark
+
+
 def numbers(value):
     if isinstance(value, (dict, list)):
         for v in value.values() if isinstance(value, dict) else value:
@@ -128,27 +131,31 @@ def size_errors(layout, dungeon):
     return errors
 
 
+# The parts that draw a picture. Every other part is hidden text, a place, a prompt or a program's own data.
+DRAWS = {"png": (b"IHDR", b"PLTE", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"cICP", b"sBIT", b"bKGD", b"pHYs", b"IDAT", b"IEND"),
+         "webp": (b"VP8X", b"VP8 ", b"VP8L", b"ALPH", b"ICCP"),
+         "jpg": tuple(bytes([n]) for n in (0xE0, 0xE2, 0xEE, 0xDB, 0xDD, 0xC4, 0xC0, 0xC1, 0xC2, 0xDA, 0xD9))}
+
+
+def picture_kind(name):
+    return name.rsplit(".", 1)[-1].replace("jpeg", "jpg")
+
+
+def picture_parts(data, kind):
+    """[(name, start, end)] of a picture's parts in order, or None when they don't add up to the whole file."""
+    return {"png": png_parts, "webp": webp_parts, "jpg": jpeg_parts}[kind](data)
+
+
 def picture_problem(data, name):
     """What is wrong with a picture file, or None. Camera and prompt details inside a picture can say where or how it was made."""
-    kind = name.rsplit(".", 1)[-1]
-    if kind == "png":
-        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-            return "is not really a PNG picture"
-        parts = png_parts(data)
-        hidden = (b"tEXt", b"zTXt", b"iTXt", b"eXIf")
-    elif kind == "webp":
-        if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
-            return "is not really a WebP picture"
-        parts = webp_parts(data)
-        hidden = (b"EXIF", b"XMP ")
-    else:
-        if not data.startswith(b"\xff\xd8\xff"):
-            return "is not really a JPEG picture"
-        parts = jpeg_parts(data)
-        hidden = (b"\xe1", b"\xed", b"\xfe")
+    kind = picture_kind(name)
+    if not {"png": data.startswith(b"\x89PNG\r\n\x1a\n"), "webp": data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+            "jpg": data.startswith(b"\xff\xd8\xff")}[kind]:
+        return f"is not really a {kind} picture"
+    parts = picture_parts(data, kind)
     if parts is None:
         return "is damaged, or has something added after the picture"
-    return "still has hidden details inside it, such as where it was made" if any(p[0] in hidden for p in parts) else None
+    return "still has hidden details inside it, such as where it was made" if any(p[0] not in DRAWS[kind] for p in parts) else None
 
 
 def png_parts(data):
@@ -182,14 +189,19 @@ def webp_parts(data):
 
 def jpeg_parts(data):
     out, at = [], 2
-    while at + 4 <= len(data) and data[at] == 0xFF:
+    while at + 2 <= len(data) and data[at] == 0xFF:
         mark = data[at + 1:at + 2]
+        if mark == b"\xd9":  # the end of the picture has to be the end of the file
+            out.append((mark, at, at + 2))
+            return out if at + 2 == len(data) else None
         end = at + 2 + int.from_bytes(data[at + 2:at + 4], "big")
-        if mark == b"\xda":  # the picture itself runs from here to the end mark
-            out.append((mark, at, len(data)))
-            return out if data.endswith(b"\xff\xd9") else None
         if end > len(data) or end < at + 4:
             return None
+        if mark == b"\xda":  # a scan runs to the next mark; a picture can have several, with other parts between them
+            found = NEXT_MARK.search(data, end)
+            if not found:
+                return None
+            end = found.start()
         out.append((mark, at, end))
         at = end
     return None
