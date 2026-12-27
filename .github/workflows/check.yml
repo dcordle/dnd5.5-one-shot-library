@@ -1,0 +1,44 @@
+name: Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  one-shot:
+    name: Check the one-shot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The rules come from main, never from the pull request, and nothing in the pull request is run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: main
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pull
+          persist-credentials: false
+      - name: Check what changed
+        run: |
+          if [ ! -f main/tools/check_pull_request.py ]; then
+            echo "The library has no checks on main yet, so there is nothing to compare with."
+            exit 0
+          fi
+          python3 main/tools/check_pull_request.py main pull
+  tools:
+    name: Test the checking tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
